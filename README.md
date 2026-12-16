@@ -37,31 +37,31 @@ Install system packages on Debian/Ubuntu
 
 1. Start Backend & Live Dashboard (Terminal 1)
 ```
-`# Create and activate virtual environment`
-`python3 -m venv .venv`
-`source .venv/bin/activate`
+# Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 ```
-`# Install dependencies`
-`pip install -r backend/requirements.txt`
+# Install dependencies
+pip install -r backend/requirements.txt
 ```
 ```
-`# Start FastAPI server`
-`cd backend`
-`uvicorn app.main:app --reload`
+# Start FastAPI server
+cd backend
+uvicorn app.main:app --reload
 ```
 The dashboard will then be accessible in your browser (`http://127.0.0.1:8000/`). (Press `Ctrl + C` to terminate)
 
 2. Compile and Start C-Agent (Terminal 2)
 ```
-`cd agent`
-`make run`
+cd agent
+make run
 ```
 The agent sends CPU usage, RAM usage, hostname and active TCP listening ports to the backend every 10 seconds. (Press `Ctrl + C` to terminate)
 
 ## Running Tests
 The API endpoint `POST /api/scans`, `GET /api/scans`, and validation errors are covered by pytest and run against an isolated in-memory SQLite database
 ```
-`source .venv/bin/activate`
-`pytest -v`
+source .venv/bin/activate
+pytest -v
 ```
