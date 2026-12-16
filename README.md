@@ -4,21 +4,24 @@ A lightweight end to end system monitoring tool for Linux. A native system agent
 
 ## Project Structure
 
-`NetPulse-Monitor/`
-`├── agent/                  # Native Linux system agent (C + libcurl)`
-`│   ├── scanner.c           # Sensor logic (/proc) & HTTP client`
-`│   └── Makefile            # Build automation (gcc)`
-`├── backend/                # REST API & web interface (Python)`
-`│   ├── app/`
-`│   │   ├── database.py     # SQLAlchemy engine & session management`
-`│   │   ├── main.py         # FastAPI endpoints & dashboard serving`
-`│   │   ├── models.py       # Database model (Scan)`
-`│   │   └── schemas.py      # Pydantic validation schemas`
-`│   ├── static/`
-`│   │   └── index.html      # Live dashboard (auto-refresh every 5s)`
-`│   └── requirements.txt    # Python dependencies`
-`└── tests/                  # Automated API tests`
-`   └── test_api.py         # Pytest suite with isolated in-memory DB`
+```text
+NetPulse-Monitor/
+├── agent/                  # Native Linux system agent (C + libcurl)
+│   ├── scanner.c           # Sensor logic (/proc) & HTTP client
+│   └── Makefile            # Build automation (gcc)
+├── backend/                # REST API & web interface (Python)
+│   ├── app/
+│   │   ├── database.py     # SQLAlchemy engine & session management
+│   │   ├── main.py         # FastAPI endpoints & dashboard serving
+│   │   ├── models.py       # Database model (Scan)
+│   │   └── schemas.py      # Pydantic validation schemas
+│   ├── static/
+│   │   └── index.html      # Live dashboard (auto-refresh every 5s)
+│   └── requirements.txt    # Python dependencies
+└── tests/                  # Automated API tests
+    └── test_api.py         # Pytest suite with isolated in-memory DB
+```
+
 
 ## Prerequisites
 - Operating System: Linux (requires /proc filesystem!)
