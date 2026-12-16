@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NetPulse-Monitor</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --ok: #22c55e;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 2rem;
+            max-width: 960px;
+            margin: 0 auto;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
+        .badge {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--ok);
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+        .label { color: var(--muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+        .value { font-size: 2rem; font-weight: 700; margin-bottom: 0.75rem; }
+        .bar-bg {
+            background: #0f172a;
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.4s ease, background 0.4s ease;
+        }
+        .ports { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+        .port-tag {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 600; }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>NetPulse-Monitor</h1>
+            <div class="label" id="host-info">Warte auf Daten...</div>
+        </div>
+        <span class="badge" id="status-badge">Live · 5s</span>
+    </header>
+
+    <section class="grid">
+        <div class="card">
+            <div class="label">CPU-Usage</div>
+            <div class="value" id="cpu-val">-- %</div>
+            <div class="bar-bg"><div class="bar-fill" id="cpu-bar"></div></div>
+        </div>
+
+        <div class="card">
+            <div class="label">Memory (RAM)</div>
+            <div class="value" id="ram-val">-- / -- MB</div>
+            <div class="bar-bg"><div class="bar-fill" id="ram-bar"></div></div>
+        </div>
+
+        <div class="card">
+            <div class="label">Open TCP-Ports (LISTEN)</div>
+            <div class="ports" id="ports-list"><span class="label">Keine Daten</span></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="label">Letzte Messungen</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Zeitstempel</th>
+                    <th>Host</th>
+                    <th>CPU</th>
+                    <th>RAM</th>
+                    <th>Ports</th>
+                </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </section>
+
+    <script>
+        function barColor(pct) {
+            if (pct >= 85) return "var(--danger)";
+            if (pct >= 60) return "var(--warn)";
+            return "var(--accent)";
+        }
+
+        async function loadScans() {
+            try {
+                const res = await fetch("/api/scans");
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const scans = await res.json();
+
+                if (!scans.length) return;
+
+                const latest = scans.reduce((a, b) => (a.id > b.id ? a : b));
+                const ramPct = latest.ram_total > 0 ? (latest.ram_used / latest.ram_total) * 100 : 0;
+
+                document.getElementById("host-info").textContent =
+                    `Host: ${latest.hostname} · Letztes Update: ${new Date(latest.timestamp).toLocaleTimeString()}`;
+
+                document.getElementById("cpu-val").textContent = `${latest.cpu_usage.toFixed(1)} %`;
+                const cpuBar = document.getElementById("cpu-bar");
+                cpuBar.style.width = `${Math.min(latest.cpu_usage, 100)}%`;
+                cpuBar.style.background = barColor(latest.cpu_usage);
+
+                document.getElementById("ram-val").textContent =
+                    `${latest.ram_used.toFixed(0)} / ${latest.ram_total.toFixed(0)} MB`;
+                const ramBar = document.getElementById("ram-bar");
+                ramBar.style.width = `${Math.min(ramPct, 100)}%`;
+                ramBar.style.background = barColor(ramPct);
+
+                const portsEl = document.getElementById("ports-list");
+                portsEl.innerHTML = latest.open_ports.length
+                    ? latest.open_ports.map(p => `<span class="port-tag">:${p}</span>`).join("")
+                    : `<span class="label">Keine offenen Ports</span>`;
+
+                const recent = [...scans].sort((a, b) => b.id - a.id).slice(0, 10);
+                document.getElementById("history-body").innerHTML = recent.map(s => `
+                    <tr>
+                        <td>#${s.id}</td>
+                        <td>${new Date(s.timestamp).toLocaleTimeString()}</td>
+                        <td>${s.hostname}</td>
+                        <td>${s.cpu_usage.toFixed(1)}%</td>
+                        <td>${s.ram_used.toFixed(0)} MB</td>
+                        <td>${s.open_ports.join(", ")}</td>
+                    </tr>
+                `).join("");
+            } catch (err) {
+                document.getElementById("status-badge").textContent = "Offline";
+            }
+        }
+
+        loadScans();
+        setInterval(loadScans, 5000);
+    </script>
+</body>
+</html>
