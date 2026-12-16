@@ -30,7 +30,7 @@ NetPulse-Monitor/
 
 Install system packages on Debian/Ubuntu
 ``` code
-`sudo apt update && sudo apt install -y build-essential libcurl4-openssl-dev python3-venv`
+sudo apt update && sudo apt install -y build-essential libcurl4-openssl-dev python3-venv
 ```
 
 ## Instalation and Running
